@@ -152,6 +152,17 @@ namespace
         return k.str();
     }
 
+    // ExportBattleState has no counts of its own (drones) or trusts them blindly (weapons), so a
+    // weapon or drone gained without a location change must be caught here and force a resync.
+    std::string BattleShape(ShipManager* sm)
+    {
+        std::ostringstream s;
+        s << (sm->weaponSystem ? (int)sm->weaponSystem->weapons.size() : -1) << ' '
+          << (sm->droneSystem ? (int)sm->droneSystem->drones.size() : -1) << ' '
+          << sm->artillerySystems.size() << ' ' << sm->superDrones.size();
+        return s.str();
+    }
+
     void ExportShip(int fd, ShipManager* sm)
     {
         FileHelper::writeInt(fd, sm->ship.hullIntegrity.first);
@@ -170,6 +181,7 @@ namespace
         for (auto door : sm->ship.vDoorList) door->SaveState(fd);
         FileHelper::writeInt(fd, sm->shieldSystem != nullptr);
         if (sm->shieldSystem) sm->shieldSystem->Save(fd);
+        FileHelper::writeString(fd, BattleShape(sm));
         sm->ExportBattleState(fd);
     }
 
@@ -191,6 +203,7 @@ namespace
         for (auto door : sm->ship.vDoorList) door->LoadState(fd);
         if (FileHelper::readInteger(fd) != (sm->shieldSystem != nullptr)) return false;
         if (sm->shieldSystem) sm->shieldSystem->Load(fd);
+        if (FileHelper::readString(fd) != BattleShape(sm)) return false;
         sm->ImportBattleState(fd);
         return true;
     }
